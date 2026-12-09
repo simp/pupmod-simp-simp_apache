@@ -84,7 +84,7 @@ Data type: `String`
 
 The source on the rsync server.
 
-Default value: `"apache_${facts['environment']}_${facts['os']['name']}/www"`
+Default value: `"apache_${server_facts['environment']}_${facts['os']['name']}/www"`
 
 ##### <a name="-simp_apache--rsync_server"></a>`rsync_server`
 
