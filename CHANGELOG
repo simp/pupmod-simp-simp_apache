@@ -1,3 +1,8 @@
+* Wed Dec 09 2026 Hazel Caballero <hazel@sicura.us> - 9.2.2
+- Fix `Rsync[site]` asking for a share that does not exist on OpenVox 9 agents,
+  which send no `environment` fact. The rsync share, user and password now
+  use the environment the server reports.
+
 * Mon Nov 23 2026 Steven Pritchard <steve@sicura.us> - 9.2.1
 - Allow simp/iptables 10.x
 
