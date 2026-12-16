@@ -1,4 +1,5 @@
 require 'spec_helper'
+require 'securerandom'
 require 'tempfile'
 
 describe Puppet::Type.type(:htaccess).provider(:htaccess) do
@@ -17,7 +18,13 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
     )
   end
 
+  # A hash of "user1's password", and the one that is stored for that plain text
+  let(:user1_sha512) { "user1's password".crypt('$6$saltsalt') }
+
   before :each do
+    skip("This Ruby's String#crypt does not support modular crypt") unless 'x'.crypt('$6$saltsalt').start_with?('$6$saltsalt$')
+
+    allow(SecureRandom).to receive(:alphanumeric).with(16).and_return('saltsalt')
     allow(FileUtils).to receive(:chown).and_return(true) # can't chown root:root
   end
 
@@ -35,15 +42,29 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
       expect(provider.passwd_retrieve).to be_nil
     end
 
+    it 'does not exist when the catalog has a file resource that will create the file' do
+      catalog = Puppet::Resource::Catalog.new
+      catalog.add_resource(Puppet::Type.type(:file).new(path: htaccess_file, ensure: 'file'), resource)
+
+      expect(provider.exists?).to eq(false)
+    end
+
+    it 'does not create the file when the password cannot be hashed' do
+      resource[:password] = '$1$saltsalt$qjXMvbEw8oaL.CzflDtaK/'
+
+      expect { provider.create }.to raise_error(Puppet::Error, %r{MD5 password hashes are not supported})
+      expect(File.exist?(htaccess_file)).to eq(false)
+    end
+
     it 'creates htaccess file with banner and one user entry' do
       provider.create
       expected = <<~EOM
         # This file managed by Puppet. Please do not edit by hand!
-        user1:{SHA}CLub7iwpjkqz0enKLoRcbiDtUCo=
+        user1:#{user1_sha512}
       EOM
       expect(IO.read(htaccess_file)).to eq(expected)
       expect(provider.exists?).to eq(true)
-      expect(provider.passwd_retrieve).to eq('{SHA}CLub7iwpjkqz0enKLoRcbiDtUCo=')
+      expect(provider.passwd_retrieve).to eq(user1_sha512)
     end
   end
 
@@ -62,11 +83,11 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
       expected = <<~EOM
         # This file managed by Puppet. Please do not edit by hand!
         anotheruser:{SHA}deadbeefdeadbeefdeadbeefdead
-        user1:{SHA}CLub7iwpjkqz0enKLoRcbiDtUCo=
+        user1:#{user1_sha512}
       EOM
       expect(IO.read(htaccess_file)).to eq(expected)
       expect(provider.exists?).to eq(true)
-      expect(provider.passwd_retrieve).to eq('{SHA}CLub7iwpjkqz0enKLoRcbiDtUCo=')
+      expect(provider.passwd_retrieve).to eq(user1_sha512)
     end
   end
 
@@ -84,11 +105,11 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
       expected = <<~EOM
         # This file managed by Puppet. Please do not edit by hand!
         anotheruser:{SHA}deadbeefdeadbeefdeadbeefdead
-        user1:{SHA}CLub7iwpjkqz0enKLoRcbiDtUCo=
+        user1:#{user1_sha512}
       EOM
       expect(IO.read(htaccess_file)).to eq(expected)
       expect(provider.exists?).to eq(true)
-      expect(provider.passwd_retrieve).to eq('{SHA}CLub7iwpjkqz0enKLoRcbiDtUCo=')
+      expect(provider.passwd_retrieve).to eq(user1_sha512)
     end
   end
 
@@ -102,6 +123,8 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
     let :provider do
       provider_class.new(resource2)
     end
+
+    before(:each) { allow(Puppet).to receive(:puppet_deprecation_warning) }
 
     it 'adds user entry using pre-hashed password to htaccess file' do
       provider.create
@@ -128,11 +151,11 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
       provider.passwd_sync
       expected = <<~EOM
         # This file managed by Puppet. Please do not edit by hand!
-        user1:{SHA}CLub7iwpjkqz0enKLoRcbiDtUCo=
+        user1:#{user1_sha512}
       EOM
       expect(IO.read(htaccess_file)).to eq(expected)
       expect(provider.exists?).to eq(true)
-      expect(provider.passwd_retrieve).to eq('{SHA}CLub7iwpjkqz0enKLoRcbiDtUCo=')
+      expect(provider.passwd_retrieve).to eq(user1_sha512)
     end
   end
 
