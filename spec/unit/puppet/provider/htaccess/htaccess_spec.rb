@@ -1,5 +1,4 @@
 require 'spec_helper'
-require 'securerandom'
 require 'tempfile'
 
 describe Puppet::Type.type(:htaccess).provider(:htaccess) do
@@ -19,12 +18,11 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
   end
 
   # A hash of "user1's password", and the one that is stored for that plain text
-  let(:user1_sha512) { "user1's password".crypt('$6$saltsalt') }
+  let(:user1_sha512) { '$6$saltsalt$1tBQhejatnbj2H4TyfNwVZO3l/OIe5UCsovvNZ9R1qMZY.vakOTTewmCb3ZZfOVpGPbS7.2ZQmE7mjevo0Xeg1' }
 
   before :each do
-    skip("This Ruby's String#crypt does not support modular crypt") unless 'x'.crypt('$6$saltsalt').start_with?('$6$saltsalt$')
-
-    allow(SecureRandom).to receive(:alphanumeric).with(16).and_return('saltsalt')
+    # The hashes that crypt can make depend on the host
+    allow(resource.parameter(:password)).to receive(:crypt).with("user1's password", %r{\A\$6\$}).and_return(user1_sha512)
     allow(FileUtils).to receive(:chown).and_return(true) # can't chown root:root
   end
 
