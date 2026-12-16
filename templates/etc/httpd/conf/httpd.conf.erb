@@ -25,6 +25,14 @@ MaxKeepAliveRequests <%= @maxkeepalive %>
 # Default: 15
 KeepAliveTimeout <%= @keepalivetimeout %>
 
+# Default: 80
+<% @listen.flatten.each do |l| -%>
+Listen <%= l %>
+<% end -%>
+
+Include conf.modules.d/*.conf
+
+# The MPMs are loaded from conf.modules.d, so these must come after it.
 <IfModule prefork.c>
 # Default: 8
 StartServers         <%= @prefork_startservers %>
@@ -55,13 +63,26 @@ ThreadsPerChild      <%= @worker_threadsperchild %>
 MaxRequestsPerChild  <%= @worker_maxrequestsperchild %>
 </IfModule>
 
-# Default: 80
-<% @listen.flatten.each do |l| -%>
-Listen <%= l %>
+<%
+  event_settings = {
+    'StartServers'           => @event_startservers,
+    'ServerLimit'            => @event_serverlimit,
+    'ThreadLimit'            => @event_threadlimit,
+    'ThreadsPerChild'        => @event_threadsperchild,
+    'MaxRequestWorkers'      => @event_maxrequestworkers,
+    'MinSpareThreads'        => @event_minsparethreads,
+    'MaxSpareThreads'        => @event_maxsparethreads,
+    'MaxConnectionsPerChild' => @event_maxconnectionsperchild,
+  }.compact
+-%>
+<% unless event_settings.empty? -%>
+<IfModule event.c>
+<%   event_settings.each do |directive, value| -%>
+<%= directive.ljust(22) %> <%= value %>
+<%   end -%>
+</IfModule>
+
 <% end -%>
-
-Include conf.modules.d/*.conf
-
 Include conf.d/*.conf
 <% unless @includes.nil? -%>
 <%    @includes.each do |i| -%>

@@ -17,6 +17,12 @@ MaxKeepAliveRequests 100
 # Default: 15
 KeepAliveTimeout 15
 
+# Default: 80
+Listen 80
+
+Include conf.modules.d/*.conf
+
+# The MPMs are loaded from conf.modules.d, so these must come after it.
 <IfModule prefork.c>
 # Default: 8
 StartServers         8
@@ -46,11 +52,6 @@ ThreadsPerChild      25
 # Default: 0
 MaxRequestsPerChild  0
 </IfModule>
-
-# Default: 80
-Listen 80
-
-Include conf.modules.d/*.conf
 
 Include conf.d/*.conf
 

@@ -27,6 +27,40 @@
 # @param purge
 #   Whether or not to purge the configuration directories.
 #
+# @param event_startservers
+#   `StartServers` for the `event` MPM, the default on EL8 and later.
+#   Not written when unset, so the Apache default applies.
+#
+# @param event_serverlimit
+#   `ServerLimit` for the `event` MPM, the default on EL8 and later.
+#   Not written when unset, so the Apache default applies. Raise it when
+#   `event_maxrequestworkers` is more than 16 times the threads per child.
+#
+# @param event_threadlimit
+#   `ThreadLimit` for the `event` MPM, the default on EL8 and later.
+#   Not written when unset, so the Apache default applies. Raise it when
+#   `event_threadsperchild` is more than 64.
+#
+# @param event_threadsperchild
+#   `ThreadsPerChild` for the `event` MPM, the default on EL8 and later.
+#   Not written when unset, so the Apache default applies.
+#
+# @param event_maxrequestworkers
+#   `MaxRequestWorkers` for the `event` MPM, the default on EL8 and later.
+#   Not written when unset, so the Apache default applies.
+#
+# @param event_minsparethreads
+#   `MinSpareThreads` for the `event` MPM, the default on EL8 and later.
+#   Not written when unset, so the Apache default applies.
+#
+# @param event_maxsparethreads
+#   `MaxSpareThreads` for the `event` MPM, the default on EL8 and later.
+#   Not written when unset, so the Apache default applies.
+#
+# @param event_maxconnectionsperchild
+#   `MaxConnectionsPerChild` for the `event` MPM, the default on EL8 and later.
+#   Not written when unset, so the Apache default applies.
+#
 # @see The following parameters are referenced in the stock apache
 #   documentation
 #
@@ -60,39 +94,47 @@
 # @author https://github.com/simp/pupmod-simp-simp_apache/graphs/contributors
 #
 class simp_apache::conf (
-  Integer                                            $httpd_timeout               = 120,
-  Boolean                                            $keepalive                   = false,
-  Integer                                            $maxkeepalive                = 100,
-  Integer                                            $keepalivetimeout            = 15,
-  Integer                                            $prefork_startservers        = 8,
-  Integer                                            $prefork_minspareservers     = 5,
-  Integer                                            $prefork_maxspareservers     = 20,
-  Integer                                            $prefork_serverlimit         = 3000,
-  Integer                                            $prefork_maxclients          = 3000,
-  Integer                                            $prefork_maxrequestsperchild = 4000,
-  Integer                                            $worker_startservers         = 2,
-  Integer                                            $worker_maxclients           = 3000,
-  Integer                                            $worker_minsparethreads      = 25,
-  Integer                                            $worker_maxsparethreads      = 75,
-  Integer                                            $worker_threadsperchild      = 25,
-  Integer                                            $worker_maxrequestsperchild  = 0,
-  Array[Variant[Simplib::Host::Port, Simplib::Port]] $listen                      = [80],
-  Optional[Array[String]]                            $includes                    = undef,
-  String                                             $serveradmin                 = 'root@localhost',
-  Optional[String]                                   $servername                  = undef,
-  Simplib::Netlist                                   $allowroot                   = ['127.0.0.1','::1'],
-  String                                             $defaulttype                 = 'text/plain',
-  Boolean                                            $enablemmap                  = true,
-  Boolean                                            $enablesendfile              = true,
-  String                                             $user                        = 'apache',
-  String                                             $group                       = 'apache',
-  Simp_apache::LogSeverity                           $httpd_loglevel              = 'warn',
-  String                                             $logformat                   = '%h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\"',
-  Simplib::Syslog::LowerFacility                     $logfacility                 = 'local6',
-  Boolean                                            $firewall                    = simplib::lookup('simp_options::firewall', { 'default_value' => false }),
-  Boolean                                            $syslog                      = simplib::lookup('simp_options::syslog', { 'default_value' => false }),
-  Stdlib::AbsolutePath                               $syslog_target               = '/var/log/httpd',
-  Boolean                                            $purge                       = true
+  Integer                                            $httpd_timeout                = 120,
+  Boolean                                            $keepalive                    = false,
+  Integer                                            $maxkeepalive                 = 100,
+  Integer                                            $keepalivetimeout             = 15,
+  Integer                                            $prefork_startservers         = 8,
+  Integer                                            $prefork_minspareservers      = 5,
+  Integer                                            $prefork_maxspareservers      = 20,
+  Integer                                            $prefork_serverlimit          = 3000,
+  Integer                                            $prefork_maxclients           = 3000,
+  Integer                                            $prefork_maxrequestsperchild  = 4000,
+  Integer                                            $worker_startservers          = 2,
+  Integer                                            $worker_maxclients            = 3000,
+  Integer                                            $worker_minsparethreads       = 25,
+  Integer                                            $worker_maxsparethreads       = 75,
+  Integer                                            $worker_threadsperchild       = 25,
+  Integer                                            $worker_maxrequestsperchild   = 0,
+  Optional[Integer[1]]                               $event_startservers           = undef,
+  Optional[Integer[1]]                               $event_serverlimit            = undef,
+  Optional[Integer[1]]                               $event_threadlimit            = undef,
+  Optional[Integer[1]]                               $event_threadsperchild        = undef,
+  Optional[Integer[1]]                               $event_maxrequestworkers      = undef,
+  Optional[Integer[1]]                               $event_minsparethreads        = undef,
+  Optional[Integer[1]]                               $event_maxsparethreads        = undef,
+  Optional[Integer[0]]                               $event_maxconnectionsperchild = undef,
+  Array[Variant[Simplib::Host::Port, Simplib::Port]] $listen                       = [80],
+  Optional[Array[String]]                            $includes                     = undef,
+  String                                             $serveradmin                  = 'root@localhost',
+  Optional[String]                                   $servername                   = undef,
+  Simplib::Netlist                                   $allowroot                    = ['127.0.0.1','::1'],
+  String                                             $defaulttype                  = 'text/plain',
+  Boolean                                            $enablemmap                   = true,
+  Boolean                                            $enablesendfile               = true,
+  String                                             $user                         = 'apache',
+  String                                             $group                        = 'apache',
+  Simp_apache::LogSeverity                           $httpd_loglevel               = 'warn',
+  String                                             $logformat                    = '%h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\"',
+  Simplib::Syslog::LowerFacility                     $logfacility                  = 'local6',
+  Boolean                                            $firewall                     = simplib::lookup('simp_options::firewall', { 'default_value' => false }),
+  Boolean                                            $syslog                       = simplib::lookup('simp_options::syslog', { 'default_value' => false }),
+  Stdlib::AbsolutePath                               $syslog_target                = '/var/log/httpd',
+  Boolean                                            $purge                        = true
 ) {
   include 'simp_apache'
 

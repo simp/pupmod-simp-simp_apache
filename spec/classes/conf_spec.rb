@@ -37,6 +37,23 @@ describe 'simp_apache::conf' do
           end
         end
 
+        context 'with event MPM settings' do
+          let(:params) do
+            {
+              'event_serverlimit' => 40,
+              'event_maxrequestworkers' => 1000,
+              'event_maxconnectionsperchild' => 0,
+            }
+          end
+
+          it { is_expected.to compile.with_all_deps }
+          it 'writes only the directives that are set, after the MPM is loaded' do
+            is_expected.to create_file('/etc/httpd/conf/httpd.conf').with_content(
+              %r{^Include conf\.modules\.d/\*\.conf$.*^<IfModule event\.c>\nServerLimit +40\nMaxRequestWorkers +1000\nMaxConnectionsPerChild +0\n</IfModule>\n\nInclude conf\.d/}m,
+            )
+          end
+        end
+
         context 'firewall = true' do
           let(:params) { { 'firewall' => true } }
 
