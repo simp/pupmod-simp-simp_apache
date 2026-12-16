@@ -18,6 +18,18 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
     )
   end
 
+  # The OpenVox agent packages use the system's crypt(3), which supports bcrypt,
+  # but not every Ruby build used to run these tests does.
+  before :each, :bcrypt do
+    setting = '$2y$04$abcdefghijklmnopqrstuu'
+    result = begin
+      'password'.crypt(setting)
+             rescue SystemCallError => e
+               e.class.name
+    end
+    skip "String#crypt does not support bcrypt here (returned #{result.inspect})" unless result.start_with?(setting[0, 28])
+  end
+
   before :each do
     allow(FileUtils).to receive(:chown).and_return(true) # can't chown root:root
   end
@@ -36,7 +48,7 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
       expect(provider.passwd_retrieve).to be_nil
     end
 
-    it 'creates htaccess file with banner and one user entry' do
+    it 'creates htaccess file with banner and one user entry', :bcrypt do
       provider.create
       stored = provider.passwd_retrieve
       expect(stored).to match(bcrypt_regex)
@@ -55,7 +67,7 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
       provider_class.new(resource)
     end
 
-    it 'adds user entry to end of htaccess file' do
+    it 'adds user entry to end of htaccess file', :bcrypt do
       File.open(htaccess_file, 'w') do |file|
         file.puts('# This file managed by Puppet. Please do not edit by hand!')
         file.puts('anotheruser:{SHA}deadbeefdeadbeefdeadbeefdead')
@@ -80,7 +92,7 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
       provider_class.new(resource)
     end
 
-    it 'adds banner and user entry to htaccess file' do
+    it 'adds banner and user entry to htaccess file', :bcrypt do
       File.open(htaccess_file, 'w') do |file|
         file.puts('anotheruser:{SHA}deadbeefdeadbeefdeadbeefdead')
       end
@@ -127,7 +139,7 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
       provider_class.new(resource)
     end
 
-    it 'replaces password of user entry in htaccess file' do
+    it 'replaces password of user entry in htaccess file', :bcrypt do
       File.open(htaccess_file, 'w') do |file|
         file.puts("#{user1}:{SHA}deadbeefdeadbeefdeadbeefdead")
       end
@@ -195,12 +207,12 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
 
     # The second is the shape of a DES crypt hash, but also of a password
     ['$2y$10$tooshort', 'abcdefghijklm', '$apr1$', "$apr1$abcdefgh$82JubPF2dQkt1tVfvLnXS.\n"].each do |password|
-      it "hashes #{password.inspect} as plain text" do
+      it "hashes #{password.inspect} as plain text", :bcrypt do
         expect(provider.hash_passwd(password)).to match(bcrypt_regex)
       end
     end
 
-    it 'uses a different salt each time' do
+    it 'uses a different salt each time', :bcrypt do
       expect(provider.hash_passwd('password')).not_to eq(provider.hash_passwd('password'))
     end
 
@@ -210,7 +222,7 @@ describe Puppet::Type.type(:htaccess).provider(:htaccess) do
       expect { provider.hash_passwd(password) }.to raise_error(Puppet::Error, %r{does not support bcrypt})
     end
 
-    it 'accepts only a bcrypt hash of the same plain text password as in sync' do
+    it 'accepts only a bcrypt hash of the same plain text password as in sync', :bcrypt do
       hash = '$2y$05$abcdefghijklmnopqrstuuxhpJintcne29AjjSnu7lR3mwsFgZFy.'
       expect(provider.passwd_insync?(hash, "user1's password")).to be(true)
       expect(provider.passwd_insync?(hash, 'another password')).to be(false)
