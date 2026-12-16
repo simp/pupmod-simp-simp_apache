@@ -1,9 +1,4 @@
 * Wed Dec 16 2026 Mike Riddle <mike@sicura.us> - 9.3.0
-- `htaccess` now hashes plain text passwords with bcrypt instead of unsalted
-  SHA-1. Existing SHA-1 entries for plain text passwords are replaced on the
-  next run; supply a `{SHA}` hash to keep one.
-- `htaccess` accepts bcrypt, apr1 and `$`-prefixed crypt(3) password hashes
-- `htaccess` passwords are redacted in logs and reports
 - Add `simp_apache::conf::event_*` parameters to tune the `event` MPM, the
   default on EL8 and later
 - Fix the `simp_apache::conf::prefork_*` and `worker_*` parameters having no

@@ -1,45 +1,9 @@
 Puppet::Type.type(:htaccess).provide :htaccess do
   require 'fileutils'
-  require 'securerandom'
 
   desc 'Htaccess provider'
 
   HTACCESS_EDIT_MSG = '# This file managed by Puppet. Please do not edit by hand!'.freeze
-
-  HTACCESS_BCRYPT_COST = 10
-  HTACCESS_BCRYPT_REGEX = %r{\A\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}\z}.freeze
-  HTACCESS_HASH_REGEX = Regexp.union(
-    %r{\A\{SHA\}},
-    HTACCESS_BCRYPT_REGEX,
-    %r{\A\$(?:apr1|1)\$[^$:\s]{1,8}\$[./A-Za-z0-9]{22}\z},
-    %r{\A\$5\$(?:rounds=\d+\$)?[^$:\s]{1,16}\$[./A-Za-z0-9]{43}\z},
-    %r{\A\$6\$(?:rounds=\d+\$)?[^$:\s]{1,16}\$[./A-Za-z0-9]{86}\z},
-    %r{\A\$g?y\$[./A-Za-z0-9]+\$[./A-Za-z0-9]*\$[./A-Za-z0-9]{43}\z},
-  )
-
-  # Return the value to store in the file for a password: a value that is
-  # already hashed is returned as is, and plain text is hashed with bcrypt.
-  def hash_passwd(password)
-    return password if HTACCESS_HASH_REGEX.match?(password)
-
-    # A bcrypt salt is 128 bits: 21 characters of 6 bits each, and a last one
-    # that only carries 2 bits.
-    alphabet = ['.', '/', *'A'..'Z', *'a'..'z', *'0'..'9']
-    salt = Array.new(21) { alphabet.sample(random: SecureRandom) }.join
-    salt += ['.', 'O', 'e', 'u'].sample(random: SecureRandom)
-
-    hashed = password.crypt("$2y$#{HTACCESS_BCRYPT_COST}$#{salt}")
-    raise Puppet::Error, 'crypt(3) on this system does not support bcrypt' unless HTACCESS_BCRYPT_REGEX.match?(hashed)
-
-    hashed
-  end
-
-  # Whether the stored value `current` satisfies the `desired` password
-  def passwd_insync?(current, desired)
-    return current == desired if HTACCESS_HASH_REGEX.match?(desired)
-
-    HTACCESS_BCRYPT_REGEX.match?(current.to_s) && desired.crypt(current) == current
-  end
 
   def create_target
     target = @resource[:name].split(':').first
@@ -84,7 +48,7 @@ Puppet::Type.type(:htaccess).provide :htaccess do
               line.chomp!
               outfile.puts(line)
             end
-            outfile.puts("#{username}:#{hash_passwd(@resource[:password])}")
+            outfile.puts("#{username}:#{@resource[:password]}")
           elsif mod_type.eql?('modify')
             fh.rewind
             fh.each do |line|
@@ -92,7 +56,7 @@ Puppet::Type.type(:htaccess).provide :htaccess do
               (l_uname,) = line.split(':')
 
               if l_uname.eql?(username)
-                outfile.puts("#{username}:#{hash_passwd(@resource[:password])}")
+                outfile.puts("#{username}:#{@resource[:password]}")
               else
                 outfile.puts(line)
               end

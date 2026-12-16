@@ -43,9 +43,4 @@ describe Puppet::Type.type(:htaccess) do
   it 'requires the password param' do
     expect { htaccess_type.new(name: '/fully/qualified/path:username') }.to raise_error(%r{You must specify password.})
   end
-
-  it 'keeps the password out of logs and reports' do
-    resource = htaccess_type.new(name: '/fully/qualified/path:username', password: 'badpassword')
-    expect(resource.property(:password).sensitive).to be(true)
-  end
 end

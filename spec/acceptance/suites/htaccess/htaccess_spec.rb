@@ -44,7 +44,7 @@ hosts.each do |host|
         expect(lines.size).to eq(3)
         expect(lines.first).to eq('# This file managed by Puppet. Please do not edit by hand!')
         # The order of entries is non-deterministic, so test with regex:
-        expect(stdout).to match(%r{^user1:\$2y\$10\$[./A-Za-z0-9]{53}$})
+        expect(stdout).to match(%r{^user1:{SHA}CLub7iwpjkqz0enKLoRcbiDtUCo=$})
         expect(stdout).to match(%r{^user2:{SHA}yLo2mwINaPQsTgevY0gyfH9mxk4=$})
       end
     end
@@ -56,27 +56,13 @@ hosts.each do |host|
     it 'is be ensurable' do
       apply_manifest_on(host, manifest3, catch_failures: true)
 
-      on host, 'cat /root/htaccess.txt', acceptable_exit_codes: 0 do
-        expect(stdout).to match(
-          %r{\A# This file managed by Puppet\. Please do not edit by hand!\nuser3:\$2y\$10\$[./A-Za-z0-9]{53}\n\z},
-        )
-      end
-    end
-
-    it 'replaces a SHA-1 entry without logging the password' do
-      manifest = <<~EOM
-        file { '/root/htaccess.txt': ensure => present }
-        htaccess { '/root/htaccess.txt:user3': password => "user3's password" }
+      expected = <<~EOM
+        # This file managed by Puppet. Please do not edit by hand!
+        user3:{SHA}UJWYsWH31uLIUPa4iazyItrNbys=
       EOM
-      on host, "echo 'user3:{SHA}UJWYsWH31uLIUPa4iazyItrNbys=' > /root/htaccess.txt"
-
-      apply_manifest_on(host, manifest, expect_changes: true) do
-        expect(stdout + stderr).not_to include("user3's password")
+      on host, 'cat /root/htaccess.txt', acceptable_exit_codes: 0 do
+        expect(stdout).to eq(expected)
       end
-      on host, 'cat /root/htaccess.txt' do
-        expect(stdout).to match(%r{^user3:\$2y\$10\$})
-      end
-      apply_manifest_on(host, manifest, catch_changes: true)
     end
   end
 end
