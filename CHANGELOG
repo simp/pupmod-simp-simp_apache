@@ -1,3 +1,19 @@
+* Wed Dec 16 2026 Hazel Caballero <hazel@sicura.us> - 10.0.0
+- The `htaccess` type stores plain text passwords as salted SHA-512 crypt hashes
+  instead of unsalted SHA-1. Existing SHA-1 entries for plain text passwords are
+  rewritten on the next run, and the passwords keep working.
+- The `htaccess` type accepts SHA-256 crypt (`$5$`), SHA-512 crypt (`$6$`),
+  bcrypt (`$2y$`) and, on EL9 and later, yescrypt (`$y$`) hashes. They used to be
+  treated as plain text.
+- BREAKING: An `htaccess` entry fails when its password is an MD5 hash (`$1$` or
+  `$apr1$`), or a hash that the host cannot check. These used to be treated as
+  plain text, so the password they were made from never worked. Use a SHA-512
+  crypt hash (`htpasswd -n5 <user>`) or the plain text password.
+- Deprecate `{SHA}` hashes in the `htaccess` type. They still work and log a
+  warning; support will be removed in the next major release.
+- `htaccess` passwords and hashes are redacted in logs and reports
+- Fix `--noop` failing for `htaccess` entries when their file does not exist yet
+
 * Wed Dec 09 2026 Hazel Caballero <hazel@sicura.us> - 9.2.2
 - Fix `Rsync[site]` asking for a share that does not exist on OpenVox 9 agents,
   which send no `environment` fact. The rsync share, user and password now

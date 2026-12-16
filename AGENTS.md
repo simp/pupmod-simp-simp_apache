@@ -209,15 +209,13 @@ Not visible there:
   are golden-file comparisons of the rendered `httpd.conf`.
 - `spec/functions/simp_apache/*_spec.rb`, `spec/unit/puppet/{type,provider}/` —
   unit tests for the functions and the `htaccess` type/provider.
-- `spec/acceptance/suites/{default,htaccess}/` — beaker suites;
-  `spec/acceptance/nodesets/{default,oel}.yml` — nodesets.
+- `spec/acceptance/suites/default/` — beaker suite for the `simp_apache` class
+  and the `htaccess` type; `spec/acceptance/nodesets/*.yml` — nodesets.
 - **No `data/` or `hiera.yaml`** — this module ships no module-level Hiera data;
   all defaults are inline in the manifests.
-- **Acceptance does NOT run in CI:** `.github/workflows/pr_tests.yml` has six
-  jobs only — `puppet-syntax`, `puppet-style`, `ruby-style`, `file-checks`,
-  `releng-checks`, and `spec-tests` (a Puppet-version matrix). There is no
-  `acceptance`/beaker job and no `BEAKER_HYPERVISOR` in CI; the nodesets exist
-  for **local** acceptance runs only.
+- **CI runs only the `default` acceptance suite**, on AlmaLinux 9 and 10 (the
+  `acceptance` job in `.github/workflows/pr_tests.yml`). A test in any other
+  suite runs only when someone starts it locally.
 
 ## Common commands
 
@@ -241,7 +239,7 @@ bundle exec rake rubocop
 bundle update openvox-strings
 bundle exec rake strings:generate:reference
 
-# Run the default beaker acceptance suite (local only — not run in CI)
+# Run the default beaker acceptance suite
 bundle exec rake beaker:suites[default]
 ```
 

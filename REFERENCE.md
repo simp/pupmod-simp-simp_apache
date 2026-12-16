@@ -806,8 +806,22 @@ Default value: `present`
 
 ##### `password`
 
-The user's new password either as an SHA hash or as plain text.
-Anything not prefixed with {SHA} will be treated as plain text.
+The user's password, as plain text or as a ready-made hash.
+
+Plain text is stored as a SHA-512 crypt hash with a random salt. It
+is checked against the stored hash, so the entry is only rewritten
+when the password changes or the stored hash is SHA-1 or MD5.
+
+These ready-made hashes are stored as given:
+
+* SHA-256 crypt (`$5$`) and SHA-512 crypt (`$6$`)
+* bcrypt (`$2y$`)
+* yescrypt (`$y$`), on EL9 and later
+* unsalted SHA-1 (`{SHA}`), which is deprecated and will be removed
+  in the next major release
+
+MD5 hashes (`$1$` and `$apr1$`), and hashes that the host's crypt
+library cannot check, are an error.
 
 #### Parameters
 
