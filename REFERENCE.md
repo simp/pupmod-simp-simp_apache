@@ -836,6 +836,10 @@ The TLS 1.3 cipher suites the client is permitted to negotiate, written as
 When unset, the directive is not written and OpenSSL's TLS 1.3 suites
 apply, which on EL come from the system crypto policy.
 
+It is written in the default VirtualHost, so it has no effect when
+`enable_default_vhost` is `false` or `ssl_protocols` does not enable TLS
+1.3. A compile warning says so.
+
 Default value: `undef`
 
 ##### <a name="-simp_apache--ssl--ssl_protocols"></a>`ssl_protocols`
@@ -843,8 +847,8 @@ Default value: `undef`
 Data type: `Array[String]`
 
 This directive can be used to control which versions of the SSL/TLS
-protocol will be accepted in new connections. Entries without a `+` or
-`-` prefix are written with `+`.
+protocol will be accepted in new connections. Entries that do not start
+with `+`, `-` or `all` are written with a `+` prefix.
 
 TLS 1.3 does not support renegotiation, so `SSLVerifyClient` set in a
 `<Directory>` or `<Location>` block needs a client that supports

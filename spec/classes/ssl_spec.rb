@@ -44,7 +44,45 @@ describe 'simp_apache::ssl' do
         context 'with tls13_cipher_suites = []' do
           let(:params) { { tls13_cipher_suites: [] } }
 
-          it { is_expected.not_to compile }
+          it { is_expected.to compile.and_raise_error(%r{parameter 'tls13_cipher_suites' expects size to be at least 1, got 0}) }
+        end
+
+        context 'tls13_cipher_suites warnings' do
+          let(:logs) { [] }
+          let(:warnings) { logs.select { |l| l.level == :warning }.map(&:message) }
+
+          before(:each) { Puppet::Util::Log.newdestination(Puppet::Test::LogCollector.new(logs)) }
+          after(:each) { Puppet::Util::Log.close_all }
+
+          {
+            'TLS 1.3 enabled by default' => [{}, nil],
+            'TLS 1.3 enabled through all' => [{ ssl_protocols: ['all', '-SSLv3'] }, nil],
+            'TLS 1.3 not in ssl_protocols' => [{ ssl_protocols: ['TLSv1.2'] }, %r{does not enable TLSv1\.3}],
+            'TLS 1.3 removed after all' => [{ ssl_protocols: ['all', '-TLSv1.3'] }, %r{does not enable TLSv1\.3}],
+            'default vhost disabled' => [{ enable_default_vhost: false }, %r{'enable_default_vhost' is false}],
+          }.each do |desc, (extra, warning)|
+            context "with #{desc}" do
+              let(:params) { { tls13_cipher_suites: ['TLS_AES_256_GCM_SHA384'] }.merge(extra) }
+
+              it do
+                is_expected.to compile.with_all_deps
+                if warning
+                  expect(warnings).to include(match(warning))
+                else
+                  expect(warnings.grep(%r{tls13_cipher_suites})).to be_empty
+                end
+              end
+            end
+          end
+
+          context 'without tls13_cipher_suites and TLS 1.3 disabled' do
+            let(:params) { { ssl_protocols: ['TLSv1.2'] } }
+
+            it do
+              is_expected.to compile.with_all_deps
+              expect(warnings.grep(%r{tls13_cipher_suites})).to be_empty
+            end
+          end
         end
 
         context 'firewall = true' do

@@ -89,10 +89,14 @@
 #   When unset, the directive is not written and OpenSSL's TLS 1.3 suites
 #   apply, which on EL come from the system crypto policy.
 #
+#   It is written in the default VirtualHost, so it has no effect when
+#   `enable_default_vhost` is `false` or `ssl_protocols` does not enable TLS
+#   1.3. A compile warning says so.
+#
 # @param ssl_protocols
 #   This directive can be used to control which versions of the SSL/TLS
-#   protocol will be accepted in new connections. Entries without a `+` or
-#   `-` prefix are written with `+`.
+#   protocol will be accepted in new connections. Entries that do not start
+#   with `+`, `-` or `all` are written with a `+` prefix.
 #
 #   TLS 1.3 does not support renegotiation, so `SSLVerifyClient` set in a
 #   `<Directory>` or `<Location>` block needs a client that supports
@@ -141,6 +145,24 @@ class simp_apache::ssl (
   }
 
   if $rngd { include 'rngd' }
+
+  if $tls13_cipher_suites {
+    # Apply the SSLProtocol entries in order, as mod_ssl does, to find out
+    # whether TLS 1.3 ends up enabled.
+    $_tls13_enabled = $ssl_protocols.reduce(false) |$enabled, $entry| {
+      $_entry = downcase($entry)
+      if $_entry =~ /^\+?(all|tlsv1\.3)$/ { true }
+      elsif $_entry =~ /^-(all|tlsv1\.3)$/ { false }
+      else { $enabled }
+    }
+
+    if !$enable_default_vhost {
+      warning("${module_name}: 'simp_apache::ssl::tls13_cipher_suites' has no effect because 'enable_default_vhost' is false")
+    }
+    elsif !$_tls13_enabled {
+      warning("${module_name}: 'simp_apache::ssl::tls13_cipher_suites' has no effect because 'ssl_protocols' does not enable TLSv1.3")
+    }
+  }
 
   file { '/etc/httpd/conf.d/ssl.conf':
     ensure  => 'file',
