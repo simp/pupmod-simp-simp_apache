@@ -26,6 +26,8 @@ Puppet::Type.type(:htaccess).provide :htaccess do
     username = @resource[:name].split(':').last
 
     begin
+      entry = "#{username}:#{@resource.parameter(:password).to_stored_hash}" unless mod_type.eql?('delete')
+
       target_exist? or create_target
 
       tmpname = "#{File.dirname(target)}/.#{File.basename(target)}.htpasswd.tmp"
@@ -48,7 +50,7 @@ Puppet::Type.type(:htaccess).provide :htaccess do
               line.chomp!
               outfile.puts(line)
             end
-            outfile.puts("#{username}:#{@resource[:password]}")
+            outfile.puts(entry)
           elsif mod_type.eql?('modify')
             fh.rewind
             fh.each do |line|
@@ -56,7 +58,7 @@ Puppet::Type.type(:htaccess).provide :htaccess do
               (l_uname,) = line.split(':')
 
               if l_uname.eql?(username)
-                outfile.puts("#{username}:#{@resource[:password]}")
+                outfile.puts(entry)
               else
                 outfile.puts(line)
               end
@@ -95,6 +97,9 @@ Puppet::Type.type(:htaccess).provide :htaccess do
   def exists?
     target = @resource[:name].split(':').first
     username = @resource[:name].split(':').last
+
+    # With --noop, the file resource has not created the target yet.
+    return false if !target_exist? && @resource.target_in_catalog?
 
     begin
       File.read(target).lines(chomp: true).each do |line|

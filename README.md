@@ -8,6 +8,17 @@
 
 See the [Reference Documentation](./REFERENCE.md) for full details
 
+## Breaking changes in 10.0.0
+
+An `htaccess` entry now fails when its `password` is one of these:
+
+* an MD5 hash (`$1$` or `$apr1$`)
+* a hash that is malformed, or that the host's crypt library does not support
+
+Earlier releases treated these as plain text, so the password they were made
+from never worked. Use a SHA-512 crypt hash, which `htpasswd -n5 <user>` prints,
+or the plain text password.
+
 ## This is a SIMP module
 
 This module is a component of the [System Integrity Management Platform](https://simp-project.com),
