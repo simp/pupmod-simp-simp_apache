@@ -35,6 +35,9 @@ SSLEngine on
 
 SSLProtocol <%= @ssl_protocols.map{|x| x !~ /^(\+|-|all)/i ? x = "+#{x}" : x = x}.join(' ') %>
 SSLCipherSuite <%= @openssl_cipher_suite.join(':') %>
+<%   if @tls13_cipher_suites -%>
+SSLCipherSuite TLSv1.3 <%= @tls13_cipher_suites.join(':') %>
+<%   end -%>
 
 SSLCACertificatePath <%= @app_pki_ca_dir %>
 SSLCertificateFile <%= @app_pki_cert %>

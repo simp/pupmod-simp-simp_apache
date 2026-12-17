@@ -78,11 +78,25 @@
 #
 # @param openssl_cipher_suite
 #   The Cipher Suite the client is permitted to negotiate in the SSL handshake
-#   phase.
+#   phase for TLS 1.2 and earlier. It has no effect on TLS 1.3; see
+#   `tls13_cipher_suites`.
+#
+# @param tls13_cipher_suites
+#   The TLS 1.3 cipher suites the client is permitted to negotiate, written as
+#   `SSLCipherSuite TLSv1.3 <suites>`. For example:
+#   `['TLS_AES_256_GCM_SHA384', 'TLS_AES_128_GCM_SHA256']`.
+#
+#   When unset, the directive is not written and OpenSSL's TLS 1.3 suites
+#   apply, which on EL come from the system crypto policy.
 #
 # @param ssl_protocols
 #   This directive can be used to control which versions of the SSL/TLS
-#   protocol will be accepted in new connections.
+#   protocol will be accepted in new connections. Entries without a `+` or
+#   `-` prefix are written with `+`.
+#
+#   TLS 1.3 does not support renegotiation, so `SSLVerifyClient` set in a
+#   `<Directory>` or `<Location>` block needs a client that supports
+#   post-handshake authentication. Set `['TLSv1.2']` to turn off TLS 1.3.
 #
 # @param ssl_honor_cipher_order
 #   Option to prefer the server's cipher preference order.
@@ -101,7 +115,8 @@ class simp_apache::ssl (
   Array[Variant[Simplib::Host::Port, Simplib::Port]] $listen                  = [443],
   Simplib::Netlist                                   $trusted_nets            = simplib::lookup('simp_options::trusted_nets', { 'default_value' => ['127.0.0.1', '::1'] }),
   Array[String]                                      $openssl_cipher_suite    = simplib::lookup('simp_options::openssl::cipher_suite', { 'default_value' => ['DEFAULT', '!MEDIUM'] }),
-  Array[String]                                      $ssl_protocols           = ['TLSv1.2'],
+  Optional[Array[String[1], 1]]                      $tls13_cipher_suites     = undef,
+  Array[String]                                      $ssl_protocols           = ['TLSv1.2', 'TLSv1.3'],
   Boolean                                            $ssl_honor_cipher_order  = true,
   String                                             $sslverifyclient         = 'require',
   Integer                                            $sslverifydepth          = 10,

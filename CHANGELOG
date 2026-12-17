@@ -7,6 +7,13 @@
 - When an MPM's `ServerLimit` or `ThreadLimit` is not set and its other
   settings need more than Apache's default, the limit is set to what they need.
   A limit that is set too low is kept, with a compile warning.
+- `simp_apache::ssl::ssl_protocols` defaults to `['TLSv1.2', 'TLSv1.3']`, so
+  the SSL virtual host accepts TLS 1.3. TLS 1.3 has no renegotiation: an
+  `SSLVerifyClient` in a `<Directory>` or `<Location>` that is stricter than
+  the virtual host's needs a client that supports post-handshake
+  authentication. Set `ssl_protocols` to `['TLSv1.2']` to keep TLS 1.2 only.
+- Add `simp_apache::ssl::tls13_cipher_suites` to set the TLS 1.3 cipher suites.
+  When unset, the system crypto policy's TLS 1.3 suites apply.
 
 * Wed Dec 16 2026 Hazel Caballero <hazel@sicura.us> - 10.0.0
 - The `htaccess` type stores plain text passwords as salted SHA-512 crypt hashes
