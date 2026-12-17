@@ -74,7 +74,7 @@ optionally `ssl`), plus a `site` define for dropping in per-site vhost configs.
   `/usr/lib64/httpd/modules` on `x86_64`, else `/usr/lib/httpd/modules`
   (`conf.pp`). Networks in `$allowroot` are normalized through
   `simp_apache::munge_httpd_networks()` (`conf.pp`). This class carries the
-  bulk of the tunables (prefork/worker MPM sizing, keepalive, logging, etc.).
+  bulk of the tunables (prefork/worker/event MPM sizing, keepalive, logging, etc.).
   - **firewall branch** (`conf.pp`): when `$firewall`, `include
     'iptables'` and open the `$listen` ports (default `[80]`) via
     `iptables::listen::tcp_stateful` with `trusted_nets => $l_allowroot`.

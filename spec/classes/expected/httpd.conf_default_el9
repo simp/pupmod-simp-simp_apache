@@ -17,36 +17,6 @@ MaxKeepAliveRequests 100
 # Default: 15
 KeepAliveTimeout 15
 
-<IfModule prefork.c>
-# Default: 8
-StartServers         8
-# Default: 5
-MinSpareServers      5
-# Default: 20
-MaxSpareServers      20
-# Default: 256
-ServerLimit          3000
-# Default: 256
-MaxClients           3000
-# Default: 4000
-MaxRequestsPerChild  4000
-</IfModule>
-
-<IfModule worker.c>
-# Default: 2
-StartServers         2
-# Default: 150
-MaxClients           3000
-# Default: 25
-MinSpareThreads      25
-# Default: 75
-MaxSpareThreads      75
-# Default: 25
-ThreadsPerChild      25
-# Default: 0
-MaxRequestsPerChild  0
-</IfModule>
-
 # Default: 80
 Listen 80
 

@@ -1,3 +1,13 @@
+* Thu Dec 17 2026 Mike Riddle <mike@sicura.us> - 10.1.0
+- Add `simp_apache::conf::event_*` parameters to tune the `event` MPM, the
+  default on EL8 and later
+- Fix the `simp_apache::conf::prefork_*` and `worker_*` parameters having no
+  effect. They now default to `undef`, and only the settings that are set are
+  written, so a host keeps Apache's defaults unless it sets them.
+- When an MPM's `ServerLimit` or `ThreadLimit` is not set and its other
+  settings need more than Apache's default, the limit is set to what they need.
+  A limit that is set too low is kept, with a compile warning.
+
 * Wed Dec 16 2026 Hazel Caballero <hazel@sicura.us> - 10.0.0
 - The `htaccess` type stores plain text passwords as salted SHA-512 crypt hashes
   instead of unsalted SHA-1. Existing SHA-1 entries for plain text passwords are

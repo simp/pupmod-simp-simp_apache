@@ -25,36 +25,6 @@ MaxKeepAliveRequests <%= @maxkeepalive %>
 # Default: 15
 KeepAliveTimeout <%= @keepalivetimeout %>
 
-<IfModule prefork.c>
-# Default: 8
-StartServers         <%= @prefork_startservers %>
-# Default: 5
-MinSpareServers      <%= @prefork_minspareservers %>
-# Default: 20
-MaxSpareServers      <%= @prefork_maxspareservers %>
-# Default: 256
-ServerLimit          <%= @prefork_serverlimit %>
-# Default: 256
-MaxClients           <%= @prefork_maxclients %>
-# Default: 4000
-MaxRequestsPerChild  <%= @prefork_maxrequestsperchild %>
-</IfModule>
-
-<IfModule worker.c>
-# Default: 2
-StartServers         <%= @worker_startservers %>
-# Default: 150
-MaxClients           <%= @worker_maxclients %>
-# Default: 25
-MinSpareThreads      <%= @worker_minsparethreads %>
-# Default: 75
-MaxSpareThreads      <%= @worker_maxsparethreads %>
-# Default: 25
-ThreadsPerChild      <%= @worker_threadsperchild %>
-# Default: 0
-MaxRequestsPerChild  <%= @worker_maxrequestsperchild %>
-</IfModule>
-
 # Default: 80
 <% @listen.flatten.each do |l| -%>
 Listen <%= l %>
@@ -62,6 +32,18 @@ Listen <%= l %>
 
 Include conf.modules.d/*.conf
 
+<%
+  # The MPMs are loaded from conf.modules.d, so these must come after it.
+  { 'prefork' => @_prefork_settings, 'worker' => @_worker_settings, 'event' => @_event_settings }.each do |mpm, settings|
+    next if settings.empty?
+-%>
+<IfModule <%= mpm %>.c>
+<%   settings.each do |directive, value| -%>
+<%= directive.ljust(22) %> <%= value %>
+<%   end -%>
+</IfModule>
+
+<% end -%>
 Include conf.d/*.conf
 <% unless @includes.nil? -%>
 <%    @includes.each do |i| -%>
