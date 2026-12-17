@@ -32,52 +32,13 @@ Listen <%= l %>
 
 Include conf.modules.d/*.conf
 
-# The MPMs are loaded from conf.modules.d, so these must come after it.
-<IfModule prefork.c>
-# Default: 8
-StartServers         <%= @prefork_startservers %>
-# Default: 5
-MinSpareServers      <%= @prefork_minspareservers %>
-# Default: 20
-MaxSpareServers      <%= @prefork_maxspareservers %>
-# Default: 256
-ServerLimit          <%= @prefork_serverlimit %>
-# Default: 256
-MaxClients           <%= @prefork_maxclients %>
-# Default: 4000
-MaxRequestsPerChild  <%= @prefork_maxrequestsperchild %>
-</IfModule>
-
-<IfModule worker.c>
-# Default: 2
-StartServers         <%= @worker_startservers %>
-# Default: 150
-MaxClients           <%= @worker_maxclients %>
-# Default: 25
-MinSpareThreads      <%= @worker_minsparethreads %>
-# Default: 75
-MaxSpareThreads      <%= @worker_maxsparethreads %>
-# Default: 25
-ThreadsPerChild      <%= @worker_threadsperchild %>
-# Default: 0
-MaxRequestsPerChild  <%= @worker_maxrequestsperchild %>
-</IfModule>
-
 <%
-  event_settings = {
-    'StartServers'           => @event_startservers,
-    'ServerLimit'            => @event_serverlimit,
-    'ThreadLimit'            => @event_threadlimit,
-    'ThreadsPerChild'        => @event_threadsperchild,
-    'MaxRequestWorkers'      => @event_maxrequestworkers,
-    'MinSpareThreads'        => @event_minsparethreads,
-    'MaxSpareThreads'        => @event_maxsparethreads,
-    'MaxConnectionsPerChild' => @event_maxconnectionsperchild,
-  }.compact
+  # The MPMs are loaded from conf.modules.d, so these must come after it.
+  { 'prefork' => @_prefork_settings, 'worker' => @_worker_settings, 'event' => @_event_settings }.each do |mpm, settings|
+    next if settings.empty?
 -%>
-<% unless event_settings.empty? -%>
-<IfModule event.c>
-<%   event_settings.each do |directive, value| -%>
+<IfModule <%= mpm %>.c>
+<%   settings.each do |directive, value| -%>
 <%= directive.ljust(22) %> <%= value %>
 <%   end -%>
 </IfModule>

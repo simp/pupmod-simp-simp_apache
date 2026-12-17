@@ -7,7 +7,7 @@
 ### Classes
 
 * [`simp_apache`](#simp_apache): Configures an Apache server
-* [`simp_apache::conf`](#simp_apache--conf): This class sets up apache.conf.
+* [`simp_apache::conf`](#simp_apache--conf): This class sets up apache.conf.  The `prefork_*`, `worker_*` and `event_*` parameters only take effect on hosts that load that MPM; EL8 and l
 * [`simp_apache::install`](#simp_apache--install): Apache package management
 * [`simp_apache::service`](#simp_apache--service): Control the Apache service
 * [`simp_apache::ssl`](#simp_apache--ssl): Configures an Apache server with SSL support
@@ -23,9 +23,15 @@
 
 ### Functions
 
+#### Public Functions
+
 * [`simp_apache::auth`](#simp_apache--auth): Takes a hash of arguments related to Apache 'Auth' settings and returns a reasonably formatted set of options.  Currently, only htaccess and
 * [`simp_apache::limits`](#simp_apache--limits): Takes a hash of arguments related to Apache 'Limits' settings and returns a reasonably formatted set of options.  Currently, host, user ('val
 * [`simp_apache::munge_httpd_networks`](#simp_apache--munge_httpd_networks): Provides a method by which an array of networks can be properly formatted for an Apache Allow/Deny segment.  This handles the case of 0.0.0.0
+
+#### Private Functions
+
+* `simp_apache::mpm_settings`: Return the directives to write for one MPM, with the limits they need
 
 ### Data types
 
@@ -106,6 +112,12 @@ Default value: `simplib::lookup('simp_options::rsync::timeout', { 'default_value
 
 This class sets up apache.conf.
 
+The `prefork_*`, `worker_*` and `event_*` parameters only take effect on
+hosts that load that MPM; EL8 and later load `event` by default. A
+`ServerLimit` or `ThreadLimit` that is set lower than the other settings of
+its MPM need is kept, with a compile warning, and Apache lowers those
+settings to fit.
+
 * **See also**
   * The
     * following parameters are referenced in the stock apache
@@ -122,17 +134,6 @@ The following parameters are available in the `simp_apache::conf` class:
 * [`syslog`](#-simp_apache--conf--syslog)
 * [`syslog_target`](#-simp_apache--conf--syslog_target)
 * [`purge`](#-simp_apache--conf--purge)
-* [`event_startservers`](#-simp_apache--conf--event_startservers)
-* [`event_serverlimit`](#-simp_apache--conf--event_serverlimit)
-* [`event_threadlimit`](#-simp_apache--conf--event_threadlimit)
-* [`event_threadsperchild`](#-simp_apache--conf--event_threadsperchild)
-* [`event_maxrequestworkers`](#-simp_apache--conf--event_maxrequestworkers)
-* [`event_minsparethreads`](#-simp_apache--conf--event_minsparethreads)
-* [`event_maxsparethreads`](#-simp_apache--conf--event_maxsparethreads)
-* [`event_maxconnectionsperchild`](#-simp_apache--conf--event_maxconnectionsperchild)
-* [`keepalive`](#-simp_apache--conf--keepalive)
-* [`maxkeepalive`](#-simp_apache--conf--maxkeepalive)
-* [`keepalivetimeout`](#-simp_apache--conf--keepalivetimeout)
 * [`prefork_startservers`](#-simp_apache--conf--prefork_startservers)
 * [`prefork_minspareservers`](#-simp_apache--conf--prefork_minspareservers)
 * [`prefork_maxspareservers`](#-simp_apache--conf--prefork_maxspareservers)
@@ -145,6 +146,17 @@ The following parameters are available in the `simp_apache::conf` class:
 * [`worker_maxsparethreads`](#-simp_apache--conf--worker_maxsparethreads)
 * [`worker_threadsperchild`](#-simp_apache--conf--worker_threadsperchild)
 * [`worker_maxrequestsperchild`](#-simp_apache--conf--worker_maxrequestsperchild)
+* [`event_startservers`](#-simp_apache--conf--event_startservers)
+* [`event_serverlimit`](#-simp_apache--conf--event_serverlimit)
+* [`event_threadlimit`](#-simp_apache--conf--event_threadlimit)
+* [`event_threadsperchild`](#-simp_apache--conf--event_threadsperchild)
+* [`event_maxrequestworkers`](#-simp_apache--conf--event_maxrequestworkers)
+* [`event_minsparethreads`](#-simp_apache--conf--event_minsparethreads)
+* [`event_maxsparethreads`](#-simp_apache--conf--event_maxsparethreads)
+* [`event_maxconnectionsperchild`](#-simp_apache--conf--event_maxconnectionsperchild)
+* [`keepalive`](#-simp_apache--conf--keepalive)
+* [`maxkeepalive`](#-simp_apache--conf--maxkeepalive)
+* [`keepalivetimeout`](#-simp_apache--conf--keepalivetimeout)
 * [`includes`](#-simp_apache--conf--includes)
 * [`serveradmin`](#-simp_apache--conf--serveradmin)
 * [`servername`](#-simp_apache--conf--servername)
@@ -219,12 +231,125 @@ Whether or not to purge the configuration directories.
 
 Default value: `true`
 
+##### <a name="-simp_apache--conf--prefork_startservers"></a>`prefork_startservers`
+
+Data type: `Optional[Integer]`
+
+`StartServers` for the `prefork` MPM. Not written when unset, so the Apache default
+applies.
+
+Default value: `undef`
+
+##### <a name="-simp_apache--conf--prefork_minspareservers"></a>`prefork_minspareservers`
+
+Data type: `Optional[Integer]`
+
+`MinSpareServers` for the `prefork` MPM. Not written when unset, so the Apache default
+applies.
+
+Default value: `undef`
+
+##### <a name="-simp_apache--conf--prefork_maxspareservers"></a>`prefork_maxspareservers`
+
+Data type: `Optional[Integer]`
+
+`MaxSpareServers` for the `prefork` MPM. Not written when unset, so the Apache default
+applies.
+
+Default value: `undef`
+
+##### <a name="-simp_apache--conf--prefork_serverlimit"></a>`prefork_serverlimit`
+
+Data type: `Optional[Integer]`
+
+`ServerLimit` for the `prefork` MPM. Not written when unset, so the Apache default
+applies.
+When unset and `prefork_maxclients` is more than 256, it is set to
+`prefork_maxclients`.
+
+Default value: `undef`
+
+##### <a name="-simp_apache--conf--prefork_maxclients"></a>`prefork_maxclients`
+
+Data type: `Optional[Integer]`
+
+`MaxClients` for the `prefork` MPM. Not written when unset, so the Apache default
+applies.
+
+Default value: `undef`
+
+##### <a name="-simp_apache--conf--prefork_maxrequestsperchild"></a>`prefork_maxrequestsperchild`
+
+Data type: `Optional[Integer]`
+
+`MaxRequestsPerChild` for the `prefork` MPM. Not written when unset, so the Apache default
+applies.
+
+Default value: `undef`
+
+##### <a name="-simp_apache--conf--worker_startservers"></a>`worker_startservers`
+
+Data type: `Optional[Integer]`
+
+`StartServers` for the `worker` MPM. Not written when unset, so the Apache default
+applies.
+
+Default value: `undef`
+
+##### <a name="-simp_apache--conf--worker_maxclients"></a>`worker_maxclients`
+
+Data type: `Optional[Integer]`
+
+`MaxClients` for the `worker` MPM. Not written when unset, so the Apache default
+applies.
+`ServerLimit` is set to the number of servers this needs, when that is more
+than 16.
+
+Default value: `undef`
+
+##### <a name="-simp_apache--conf--worker_minsparethreads"></a>`worker_minsparethreads`
+
+Data type: `Optional[Integer]`
+
+`MinSpareThreads` for the `worker` MPM. Not written when unset, so the Apache default
+applies.
+
+Default value: `undef`
+
+##### <a name="-simp_apache--conf--worker_maxsparethreads"></a>`worker_maxsparethreads`
+
+Data type: `Optional[Integer]`
+
+`MaxSpareThreads` for the `worker` MPM. Not written when unset, so the Apache default
+applies.
+
+Default value: `undef`
+
+##### <a name="-simp_apache--conf--worker_threadsperchild"></a>`worker_threadsperchild`
+
+Data type: `Optional[Integer]`
+
+`ThreadsPerChild` for the `worker` MPM. Not written when unset, so the Apache default
+applies.
+`ThreadLimit` is set to this value, when it is more than 64.
+
+Default value: `undef`
+
+##### <a name="-simp_apache--conf--worker_maxrequestsperchild"></a>`worker_maxrequestsperchild`
+
+Data type: `Optional[Integer]`
+
+`MaxRequestsPerChild` for the `worker` MPM. Not written when unset, so the Apache default
+applies.
+
+Default value: `undef`
+
 ##### <a name="-simp_apache--conf--event_startservers"></a>`event_startservers`
 
 Data type: `Optional[Integer[1]]`
 
-`StartServers` for the `event` MPM, the default on EL8 and later.
-Not written when unset, so the Apache default applies.
+`StartServers` for the `event` MPM. Not written when unset, so the Apache default
+applies.
 
 Default value: `undef`
 
@@ -232,9 +357,10 @@ Default value: `undef`
 
 Data type: `Optional[Integer[1]]`
 
-`ServerLimit` for the `event` MPM, the default on EL8 and later.
-Not written when unset, so the Apache default applies. Raise it when
-`event_maxrequestworkers` is more than 16 times the threads per child.
+`ServerLimit` for the `event` MPM. Not written when unset, so the Apache default
+applies.
+When unset and `event_maxrequestworkers` needs more than 16 servers, it is
+set to the number needed.
 
 Default value: `undef`
 
@@ -242,9 +368,10 @@ Default value: `undef`
 
 Data type: `Optional[Integer[1]]`
 
-`ThreadLimit` for the `event` MPM, the default on EL8 and later.
-Not written when unset, so the Apache default applies. Raise it when
-`event_threadsperchild` is more than 64.
+`ThreadLimit` for the `event` MPM. Not written when unset, so the Apache default
+applies.
+When unset and `event_threadsperchild` is more than 64, it is set to
+`event_threadsperchild`.
 
 Default value: `undef`
 
@@ -252,8 +379,8 @@ Default value: `undef`
 
 Data type: `Optional[Integer[1]]`
 
-`ThreadsPerChild` for the `event` MPM, the default on EL8 and later.
-Not written when unset, so the Apache default applies.
+`ThreadsPerChild` for the `event` MPM. Not written when unset, so the Apache default
+applies.
 
 Default value: `undef`
 
@@ -261,8 +388,8 @@ Default value: `undef`
 
 Data type: `Optional[Integer[1]]`
 
-`MaxRequestWorkers` for the `event` MPM, the default on EL8 and later.
-Not written when unset, so the Apache default applies.
+`MaxRequestWorkers` for the `event` MPM. Not written when unset, so the Apache default
+applies.
 
 Default value: `undef`
 
@@ -270,8 +397,8 @@ Default value: `undef`
 
 Data type: `Optional[Integer[1]]`
 
-`MinSpareThreads` for the `event` MPM, the default on EL8 and later.
-Not written when unset, so the Apache default applies.
+`MinSpareThreads` for the `event` MPM. Not written when unset, so the Apache default
+applies.
 
 Default value: `undef`
 
@@ -279,8 +406,8 @@ Default value: `undef`
 
 Data type: `Optional[Integer[1]]`
 
-`MaxSpareThreads` for the `event` MPM, the default on EL8 and later.
-Not written when unset, so the Apache default applies.
+`MaxSpareThreads` for the `event` MPM. Not written when unset, so the Apache default
+applies.
 
 Default value: `undef`
 
@@ -288,8 +415,8 @@ Default value: `undef`
 
 Data type: `Optional[Integer[0]]`
 
-`MaxConnectionsPerChild` for the `event` MPM, the default on EL8 and later.
-Not written when unset, so the Apache default applies.
+`MaxConnectionsPerChild` for the `event` MPM. Not written when unset, so the Apache default
+applies.
 
 Default value: `undef`
 
@@ -316,102 +443,6 @@ Data type: `Integer`
 
 
 Default value: `15`
-
-##### <a name="-simp_apache--conf--prefork_startservers"></a>`prefork_startservers`
-
-Data type: `Integer`
-
-
-
-Default value: `8`
-
-##### <a name="-simp_apache--conf--prefork_minspareservers"></a>`prefork_minspareservers`
-
-Data type: `Integer`
-
-
-
-Default value: `5`
-
-##### <a name="-simp_apache--conf--prefork_maxspareservers"></a>`prefork_maxspareservers`
-
-Data type: `Integer`
-
-
-
-Default value: `20`
-
-##### <a name="-simp_apache--conf--prefork_serverlimit"></a>`prefork_serverlimit`
-
-Data type: `Integer`
-
-
-
-Default value: `3000`
-
-##### <a name="-simp_apache--conf--prefork_maxclients"></a>`prefork_maxclients`
-
-Data type: `Integer`
-
-
-
-Default value: `3000`
-
-##### <a name="-simp_apache--conf--prefork_maxrequestsperchild"></a>`prefork_maxrequestsperchild`
-
-Data type: `Integer`
-
-
-
-Default value: `4000`
-
-##### <a name="-simp_apache--conf--worker_startservers"></a>`worker_startservers`
-
-Data type: `Integer`
-
-
-
-Default value: `2`
-
-##### <a name="-simp_apache--conf--worker_maxclients"></a>`worker_maxclients`
-
-Data type: `Integer`
-
-
-
-Default value: `3000`
-
-##### <a name="-simp_apache--conf--worker_minsparethreads"></a>`worker_minsparethreads`
-
-Data type: `Integer`
-
-
-
-Default value: `25`
-
-##### <a name="-simp_apache--conf--worker_maxsparethreads"></a>`worker_maxsparethreads`
-
-Data type: `Integer`
-
-
-
-Default value: `75`
-
-##### <a name="-simp_apache--conf--worker_threadsperchild"></a>`worker_threadsperchild`
-
-Data type: `Integer`
-
-
-
-Default value: `25`
-
-##### <a name="-simp_apache--conf--worker_maxrequestsperchild"></a>`worker_maxrequestsperchild`
-
-Data type: `Integer`
-
-
-
-Default value: `0`
 
 ##### <a name="-simp_apache--conf--includes"></a>`includes`
 
