@@ -677,6 +677,7 @@ The following parameters are available in the `simp_apache::ssl` class:
 * [`haveged`](#-simp_apache--ssl--haveged)
 * [`rngd`](#-simp_apache--ssl--rngd)
 * [`openssl_cipher_suite`](#-simp_apache--ssl--openssl_cipher_suite)
+* [`tls13_cipher_suites`](#-simp_apache--ssl--tls13_cipher_suites)
 * [`ssl_protocols`](#-simp_apache--ssl--ssl_protocols)
 * [`ssl_honor_cipher_order`](#-simp_apache--ssl--ssl_honor_cipher_order)
 * [`sslverifyclient`](#-simp_apache--ssl--sslverifyclient)
@@ -819,18 +820,41 @@ Default value: `false`
 Data type: `Array[String]`
 
 The Cipher Suite the client is permitted to negotiate in the SSL handshake
-phase.
+phase for TLS 1.2 and earlier. It has no effect on TLS 1.3; see
+`tls13_cipher_suites`.
 
 Default value: `simplib::lookup('simp_options::openssl::cipher_suite', { 'default_value' => ['DEFAULT', '!MEDIUM'] })`
+
+##### <a name="-simp_apache--ssl--tls13_cipher_suites"></a>`tls13_cipher_suites`
+
+Data type: `Optional[Array[String[1], 1]]`
+
+The TLS 1.3 cipher suites the client is permitted to negotiate, written as
+`SSLCipherSuite TLSv1.3 <suites>`. For example:
+`['TLS_AES_256_GCM_SHA384', 'TLS_AES_128_GCM_SHA256']`.
+
+When unset, the directive is not written and OpenSSL's TLS 1.3 suites
+apply, which on EL come from the system crypto policy.
+
+It is written in the default VirtualHost, so it has no effect when
+`enable_default_vhost` is `false` or `ssl_protocols` does not enable TLS
+1.3. A compile warning says so.
+
+Default value: `undef`
 
 ##### <a name="-simp_apache--ssl--ssl_protocols"></a>`ssl_protocols`
 
 Data type: `Array[String]`
 
 This directive can be used to control which versions of the SSL/TLS
-protocol will be accepted in new connections.
+protocol will be accepted in new connections. Entries that do not start
+with `+`, `-` or `all` are written with a `+` prefix.
 
-Default value: `['TLSv1.2']`
+TLS 1.3 does not support renegotiation, so `SSLVerifyClient` set in a
+`<Directory>` or `<Location>` block needs a client that supports
+post-handshake authentication. Set `['TLSv1.2']` to turn off TLS 1.3.
+
+Default value: `['TLSv1.2', 'TLSv1.3']`
 
 ##### <a name="-simp_apache--ssl--ssl_honor_cipher_order"></a>`ssl_honor_cipher_order`
 

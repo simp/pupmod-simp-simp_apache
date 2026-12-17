@@ -95,7 +95,8 @@ optionally `ssl`), plus a `site` define for dropping in per-site vhost configs.
   to open the SSL `$listen` ports (default `[443]`). When `$pki` is truthy,
   `pki::copy { 'simp_apache' }` manages certs under
   `/etc/pki/simp_apps/simp_apache/x509` (`ssl.pp`). Defaults:
-  `$ssl_protocols = ['TLSv1.2']`, `$sslverifyclient = 'require'`,
+  `$ssl_protocols = ['TLSv1.2', 'TLSv1.3']`, `$tls13_cipher_suites = undef`
+  (when unset no `SSLCipherSuite TLSv1.3` line is written), `$sslverifyclient = 'require'`,
   `$sslverifydepth = 10`, `$ssl_honor_cipher_order = true`.
 
 - **`simp_apache::site` (`manifests/site.pp`)** — Define. Drops a
