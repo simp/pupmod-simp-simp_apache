@@ -1,3 +1,7 @@
+* Mon Dec 21 2026 Steven Pritchard <steve@sicura.us> - 10.1.1
+- Fix the `apache_version` fact failing under SELinux on EL8. It now runs
+  `httpd -v` instead of `apachectl -v`.
+
 * Thu Dec 17 2026 Mike Riddle <mike@sicura.us> - 10.1.0
 - Add `simp_apache::conf::event_*` parameters to tune the `event` MPM, the
   default on EL8 and later
