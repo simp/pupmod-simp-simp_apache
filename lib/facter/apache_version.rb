@@ -1,20 +1,19 @@
 #
 # Return the version of apache installed on the system.
 #
+# Runs `httpd -v` directly. `apachectl -v` only passes `-v` through to
+# `httpd`, and on EL the `apachectl` wrapper is only meant for starting,
+# stopping and restarting the service.
+#
 # Returns 'unknown' if the version cannot be determined.
 #
 Facter.add('apache_version') do
-  apachectl = Facter::Core::Execution.which('apachectl')
-  confine { apachectl }
+  httpd = Facter::Core::Execution.which('httpd')
+  confine { httpd }
 
   setcode do
-    apache_version = 'unknown'
-    begin
-      `#{apachectl} -v`.to_s.split("\n").first =~ %r{((\d\.?)+)}
-      apache_version = Regexp.last_match(1) unless Regexp.last_match(1).to_s.empty?
-    rescue Errno::ENOENT
-      # No-op because we only care that the version is unknown if we can't execute a version check.
-    end
-    apache_version
+    output = Facter::Core::Execution.execute("#{httpd} -v", on_fail: nil)
+    version = output.to_s.split("\n").first.to_s[%r{Apache/(\d+(?:\.\d+)*)}, 1]
+    version || 'unknown'
   end
 end
