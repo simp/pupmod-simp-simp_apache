@@ -2,7 +2,8 @@
 # Return the version of apache installed on the system.
 #
 # Runs `httpd -v` directly. `apachectl -v` only passes `-v` through to
-# `httpd`, and SELinux on EL8 denies Facter running the `apachectl` wrapper.
+# `httpd`, and on EL the `apachectl` wrapper is only meant for starting,
+# stopping and restarting the service.
 #
 # Returns 'unknown' if the version cannot be determined.
 #

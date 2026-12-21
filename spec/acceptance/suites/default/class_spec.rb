@@ -20,6 +20,13 @@ describe 'apache class' do
         apply_manifest_on(host, manifest, catch_failures: true)
       end
 
+      it 'reports the installed httpd version in the apache_version fact' do
+        expect(on(host, 'getenforce').stdout.strip).to eq('Enforcing')
+
+        installed = on(host, "rpm -q --qf '%{VERSION}' httpd").stdout.strip
+        expect(pfact_on(host, 'apache_version')).to eq(installed)
+      end
+
       it 'is idempotent' do
         puppet_version = pfact_on(host, 'puppetversion')
         if Gem::Version.new(puppet_version) < Gem::Version.new('6.23.0')
